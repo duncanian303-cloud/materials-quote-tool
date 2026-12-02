@@ -23,3 +23,9 @@
 - Added compound settings: block wall or chain-link fence, height, space on each side, gate (width and position), cabro paving. Block compound walls feed the block, cement and sand quantities; fence, gate and paving are separate quote lines.
 - Quote rows with zero quantity are dimmed and left out of the WhatsApp message.
 - Known gaps: no extension rooms or custom partitions yet; gate and paving prices are placeholders.
+
+## 2026-12-02: Ready designs (simple mode)
+- Added a "Pick a ready design" mode with 26 designs (bedsitters, 1 to 4 bedroom, maisonettes, rentals, hostel, shops), category filters, plan sketches and an estimated price per design.
+- Each design sets size, floors, roof pitch, porch, compound and paving. "Customize this design" opens it in the detailed mode.
+- Refactored quantity maths into shared functions so card estimates and the live quote use the same formulas.
+- Known gaps: layouts are simple sample plans, not architect drawings; prices on cards use placeholder unit prices.

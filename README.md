@@ -13,6 +13,10 @@ Customers walk into a hardware store without knowing how much cement, blocks or 
 - Editable unit prices -> line totals and grand total
 - One-tap WhatsApp quote message
 
+## Two modes
+- **Pick a ready design:** 26 ready-made house, rental, hostel and shop designs with a plan sketch and an estimated price. Choose one and get the quote.
+- **Customize details:** change size, doors and windows, roof, porch, compound wall or fence, gate and paving.
+
 ## Run it
 Open `index.html` in a browser. No build step, no dependencies.
 
