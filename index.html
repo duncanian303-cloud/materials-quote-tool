@@ -15,10 +15,13 @@ h1{font-size:2.4rem;font-weight:700}
 h2{font-size:1.4rem;font-weight:600;margin-bottom:10px}
 p.lead{color:var(--mute);margin:6px 0 20px;max-width:60ch}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-section{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:16px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:16px;margin-top:16px}
+.grid>section{margin-top:0}
 label{display:block;font-size:.9rem;color:var(--mute);margin-top:10px}
-input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:3px;background:#fff;font:inherit;color:var(--ink)}
-input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input[type=number],select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:3px;background:#fff;font:inherit;color:var(--ink)}
+input[type=range]{width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 table{width:100%;border-collapse:collapse;margin-top:6px}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
@@ -26,56 +29,252 @@ td input{width:96px;text-align:right}
 .total{margin-top:16px;background:var(--hi);padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-radius:4px}
 .total strong{font:700 2.2rem "Barlow Condensed","Arial Narrow",sans-serif}
 button{font:600 1rem Barlow,sans-serif;padding:11px 18px;border:2px solid var(--ink);background:var(--ink);color:#fff;border-radius:3px;cursor:pointer}
+.tpls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.tb{background:var(--paper);color:var(--ink);padding:8px 14px}
+.tb[aria-pressed=true]{background:var(--hi)}
+.sm{padding:6px 12px;font-size:.9rem}
+#cv{width:100%;height:auto;display:block;margin-top:12px;background:#e7e5df;border-radius:4px;touch-action:none;cursor:grab}
+.chk{display:inline-flex;align-items:center;gap:8px;margin:10px 18px 0 0;color:var(--ink)}
+.op{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--line)}
+.op b{min-width:62px}.op select{width:auto}.op input[type=range]{flex:1;min-width:110px;width:auto}
 details{margin-top:16px}summary{cursor:pointer;font-weight:500}
-.note{font-size:.85rem;color:var(--mute);margin-top:12px}
+.note{font-size:.85rem;color:var(--mute);margin-top:10px}
+h3{font:600 1.1rem "Barlow Condensed","Arial Narrow",sans-serif;margin:16px 0 0}
 @media(max-width:520px){td input{width:76px}}
 </style>
 </head>
 <body>
 <main>
 <h1>Materials quote tool</h1>
-<p class="lead">Enter wall and roof sizes. Get a materials list, a price, and a quote you can send on WhatsApp.</p>
+<p class="lead">Pick a house plan, add or remove parts, set up the compound, and get a materials list and price you can send on WhatsApp.</p>
 
-<div class="grid">
+<section><h2>House plan</h2>
+<div class="tpls" id="tpls"></div>
+<div class="g2"><label>Width (m)<input id="tw" type="number" min="2" step="0.5" value="6"></label>
+<label>Depth (m)<input id="td" type="number" min="2" step="0.5" value="7"></label></div>
+<canvas id="cv" width="760" height="460" aria-label="3D model of the selected house and compound"></canvas>
+<p class="note">Drag the model to rotate it. The door side is the front.</p>
+<p class="note" id="tsum"></p>
+</section>
+
+<section><h2>Components</h2>
+<label class="chk"><input id="roofOn" type="checkbox" checked> Roof</label>
+<label class="chk"><input id="innerOn" type="checkbox" checked> Inside walls</label>
+<label class="chk"><input id="porchOn" type="checkbox"> Front porch</label>
+<h3>Doors and windows</h3>
+<div id="ops"></div>
+<p style="margin-top:12px"><button class="tb sm" data-add="door">Add door</button> <button class="tb sm" data-add="window">Add window</button></p>
+</section>
+
+<section><h2>Compound</h2>
+<label class="chk"><input id="cwOn" type="checkbox"> Compound wall or fence</label>
+<div class="g2">
+<label>Type<select id="cwMat"><option value="block">Block wall</option><option value="fence">Chain-link fence</option></select></label>
+<label>Height (m)<input id="cwH" type="number" min="0.5" step="0.1" value="2"></label>
+<label>Space in front (m)<input id="sbF" type="number" min="1" step="0.5" value="5"></label>
+<label>Space each side (m)<input id="sbS" type="number" min="1" step="0.5" value="3"></label>
+<label>Space behind (m)<input id="sbB" type="number" min="1" step="0.5" value="3"></label>
+</div>
+<label class="chk"><input id="gateOn" type="checkbox" checked> Gate in front wall</label>
+<div class="g2">
+<label>Gate width (m)<input id="gateW" type="number" min="1" step="0.5" value="3.5"></label>
+<label>Gate position<input id="gateP" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+<label>Cabro paving (m²)<input id="pave" type="number" min="0" step="1" value="0"></label>
+</div>
+<p class="note">Block compound walls are added to the wall blocks, cement and sand in the quote. A fence is priced per metre.</p>
+</section>
+
+<div class="grid" style="margin-top:16px">
 <section><h2>Walling</h2>
-<label>Total wall length (m)<input id="wl" type="number" min="0" step="0.1" value="40"></label>
-<label>Wall height (m)<input id="wh" type="number" min="0" step="0.1" value="3"></label>
+<label>House wall length (m, all floors)<input id="wl" type="number" min="0" step="0.1" value="40"></label>
+<label>Wall height per floor (m)<input id="wh" type="number" min="0" step="0.1" value="3"></label>
 <label>Doors and windows (m²)<input id="wo" type="number" min="0" step="0.1" value="8"></label>
 </section>
 <section><h2>Roofing</h2>
 <label>Roof plan area (m²)<input id="ra" type="number" min="0" step="0.1" value="60"></label>
 <label>Pitch factor (1.0 flat, about 1.15 typical)<input id="rp" type="number" min="1" step="0.01" value="1.15"></label>
+<p class="note">Walling and roofing fill in from the plan and components above. You can overwrite them; changing the plan fills them in again.</p>
 </section>
 </div>
 
-<section style="margin-top:16px"><h2>Quote</h2>
+<section><h2>Quote</h2>
 <table><thead><tr><th>Item</th><th>Qty</th><th>Unit price (KSh)</th><th>Total</th></tr></thead><tbody id="rows"></tbody></table>
 <div class="total"><span>Estimated total</span><strong id="grand">KSh 0</strong></div>
 <p style="margin:14px 0 0"><button id="wa">Send quote on WhatsApp</button></p>
-<p class="note">Prices below are sample placeholders. Replace them with your current prices. Quantities are estimates; confirm on site.</p>
+<p class="note">Prices are sample placeholders. Replace them with your current prices. Quantities are estimates; confirm on site.</p>
 </section>
 
 <details><summary>Assumptions (edit to match real jobs)</summary>
-<section style="margin-top:10px"><div class="grid" id="assump"></div>
+<section><div class="grid" id="assump"></div>
 <p class="note">These are rule-of-thumb starting values and have not been verified. See docs/MVP_SCOPE.md.</p></section></details>
 </main>
 <script>
 const A={waste:{l:"Wastage (%)",v:5},bpm2:{l:"Blocks per m² of wall",v:12.5},bpb:{l:"Blocks laid per 50kg cement bag",v:30},bpt:{l:"Blocks laid per tonne of sand",v:100},cover:{l:"Iron sheet effective cover (m²)",v:2.4}};
-const P={block:{l:"Wall blocks (each)",u:75},cement:{l:"Cement 50kg (bag)",u:800},sand:{l:"Building sand (tonne)",u:2500},sheet:{l:"Iron sheet (each)",u:1100}};
-const $=id=>document.getElementById(id), n=id=>Math.max(0,parseFloat($(id).value)||0), fmt=x=>Math.round(x).toLocaleString("en-KE");
+const P={block:{l:"Wall blocks (each)",u:75},cement:{l:"Cement 50kg (bag)",u:800},sand:{l:"Building sand (tonne)",u:2500},sheet:{l:"Iron sheet (each)",u:1100},fence:{l:"Chain-link fence (m)",u:700},gate:{l:"Steel gate (each)",u:30000},pave:{l:"Cabro paving (m²)",u:1300}};
+// Plans: w,d metres; lv floors; wall = inside walls as fractions of width/depth [x1,z1,x2,z2]
+const T={
+ bedsitter:{n:"Bedsitter",w:4,d:6,lv:1,door:2,win:2,wall:[[0,.72,.4,.72],[.4,.72,.4,1]]},
+ onebed:{n:"1 bedroom",w:6,d:7,lv:1,door:2,win:3,wall:[[.5,0,.5,1],[.5,.45,1,.45]]},
+ twobed:{n:"2 bedroom",w:8,d:9,lv:1,door:3,win:5,wall:[[.5,0,.5,1],[.5,.35,1,.35],[.5,.65,1,.65],[0,.6,.5,.6]]},
+ threebed:{n:"3 bedroom",w:10,d:11,lv:1,door:4,win:6,wall:[[.4,0,.4,1],[.4,.33,1,.33],[.4,.66,1,.66],[.7,0,.7,.33],[0,.55,.4,.55]]},
+ maisonette:{n:"Maisonette (2 floors)",w:9,d:10,lv:2,door:5,win:12,wall:[[.4,0,.4,1],[.4,.5,1,.5],[0,.55,.4,.55],[.7,0,.7,.5]]}
+};
+const WALLS=["front","back","left","right"];
+const $=id=>document.getElementById(id),n=id=>Math.max(0,parseFloat($(id).value)||0),ck=id=>$(id).checked,fmt=x=>Math.round(x).toLocaleString("en-KE");
 $("assump").innerHTML=Object.entries(A).map(([k,a])=>`<label>${a.l}<input id="a_${k}" type="number" step="0.1" value="${a.v}"></label>`).join("");
-$("rows").innerHTML=Object.entries(P).map(([k,p])=>`<tr><td>${p.l}</td><td id="q_${k}">0</td><td><input id="p_${k}" type="number" min="0" value="${p.u}"></td><td id="t_${k}">0</td></tr>`).join("");
-let lines=[];
+$("rows").innerHTML=Object.entries(P).map(([k,p])=>`<tr id="r_${k}"><td>${p.l}</td><td id="q_${k}">0</td><td><input id="p_${k}" type="number" min="0" value="${p.u}"></td><td id="t_${k}">0</td></tr>`).join("");
+let lines=[],ex={area:0,fence:0},O=[],cur="onebed",ang=-0.6,tilt=0.5;
 function calc(){
-  const f=1+n("a_waste")/100, area=Math.max(0,n("wl")*n("wh")-n("wo"));
-  const blocks=Math.ceil(area*n("a_bpm2")*f);
-  const q={block:blocks,cement:Math.ceil(blocks/(n("a_bpb")||1)),sand:Math.ceil(blocks/(n("a_bpt")||1)*10)/10,sheet:Math.ceil(n("ra")*n("rp")*f/(n("a_cover")||1))};
+  const f=1+n("a_waste")/100,area=Math.max(0,n("wl")*n("wh")-n("wo"))+ex.area,blocks=Math.ceil(area*n("a_bpm2")*f);
+  const q={block:blocks,cement:Math.ceil(blocks/(n("a_bpb")||1)),sand:Math.ceil(blocks/(n("a_bpt")||1)*10)/10,sheet:Math.ceil(n("ra")*n("rp")*f/(n("a_cover")||1)),fence:Math.ceil(ex.fence),gate:ck("cwOn")&&ck("gateOn")?1:0,pave:Math.ceil(n("pave"))};
   let g=0;lines=[];
-  for(const k in P){const t=q[k]*n("p_"+k);g+=t;$("q_"+k).textContent=q[k];$("t_"+k).textContent=fmt(t);lines.push(`${P[k].l}: ${q[k]} x ${fmt(n("p_"+k))} = KSh ${fmt(t)}`)}
+  for(const k in P){const t=q[k]*n("p_"+k);g+=t;$("q_"+k).textContent=q[k];$("t_"+k).textContent=fmt(t);$("r_"+k).style.opacity=q[k]?1:.45;if(q[k])lines.push(`${P[k].l}: ${q[k]} x ${fmt(n("p_"+k))} = KSh ${fmt(t)}`)}
   $("grand").textContent="KSh "+fmt(g);lines.push(`TOTAL: KSh ${fmt(g)}`);
 }
-document.addEventListener("input",calc);calc();
-$("wa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("Materials quote\n"+lines.join("\n")+"\n(Estimate only)"),"_blank");
+function defOps(t){
+  const o=[];
+  for(let i=0;i<t.door;i++)o.push({t:"door",w:WALLS[i<2?i:i%4],f:1,p:.5});
+  for(let i=0;i<t.win;i++)o.push({t:"window",w:WALLS[i%4],f:t.lv>1&&i%2?2:1,p:.5});
+  const g={};o.forEach(x=>(g[x.w+x.f]=g[x.w+x.f]||[]).push(x));
+  Object.values(g).forEach(a=>a.forEach((x,j)=>x.p=+((j+1)/(a.length+1)).toFixed(2)));
+  return o;
+}
+function renderOps(){
+  const lv=T[cur].lv;
+  $("ops").innerHTML=O.map((o,i)=>`<div class="op"><b>${o.t==="door"?"Door":"Window"}</b>
+<select data-i="${i}" data-f="w" aria-label="Wall">${WALLS.map(k=>`<option ${k===o.w?"selected":""}>${k}</option>`).join("")}</select>
+${lv>1?`<select data-i="${i}" data-f="f" aria-label="Floor">${[1,2].map(k=>`<option value="${k}" ${k===o.f?"selected":""}>Floor ${k}</option>`).join("")}</select>`:""}
+<input type="range" min="0" max="1" step="0.05" value="${o.p}" data-i="${i}" data-f="p" aria-label="Position along the wall">
+<button class="tb sm" data-rm="${i}">Remove</button></div>`).join("")||`<p class="note">No doors or windows yet.</p>`;
+}
+$("tpls").innerHTML=Object.entries(T).map(([k,t])=>`<button class="tb" data-k="${k}" aria-pressed="false">${t.n}</button>`).join("");
+function pick(k){
+  cur=k;const t=T[k];$("tw").value=t.w;$("td").value=t.d;O=defOps(t);renderOps();
+  document.querySelectorAll(".tb[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
+  sync();
+}
+function plot(){
+  const w=n("tw")||1,d=n("td")||1,xa=-w/2-n("sbS"),xb=w/2+n("sbS"),za=-d/2-n("sbF"),zb=d/2+n("sbB"),gw=n("gateW");
+  return{xa,xb,za,zb,W:xb-xa,D:zb-za,gw,gx:Math.min(xb-gw/2-.4,Math.max(xa+gw/2+.4,xa+n("gateP")*(xb-xa)))};
+}
+function sync(){
+  const t=T[cur],w=n("tw"),d=n("td"),pl=plot();let inner=0;
+  if(ck("innerOn"))t.wall.forEach(s=>inner+=Math.hypot((s[2]-s[0])*w,(s[3]-s[1])*d));
+  $("wl").value=((2*(w+d)+inner)*t.lv).toFixed(1);
+  const dr=O.filter(o=>o.t==="door"&&o.f<=t.lv).length,wi=O.filter(o=>o.t==="window"&&o.f<=t.lv).length;
+  $("wo").value=(dr*1.89+wi*1.44).toFixed(1);
+  const pw=Math.min(w-.8,3.2);
+  $("ra").value=ck("roofOn")?((w+.8)*(d+.8)+(ck("porchOn")?(pw+.3)*2.1:0)).toFixed(1):0;
+  ex={area:0,fence:0};let Lc=0;
+  if(ck("cwOn")){Lc=Math.max(0,2*(pl.W+pl.D)-(ck("gateOn")?pl.gw:0));if($("cwMat").value==="block")ex.area=Lc*n("cwH");else ex.fence=Lc}
+  $("tsum").textContent=`${t.n}: ${w} × ${d} m, ${t.lv} floor${t.lv>1?"s":""}, ${Math.round(w*d*t.lv)} m² floor area, ${dr} door${dr==1?"":"s"}, ${wi} window${wi==1?"":"s"}.`+(ck("cwOn")?` Compound: ${Math.round(pl.W)} × ${Math.round(pl.D)} m plot, ${Math.round(Lc)} m of ${$("cwMat").value==="block"?"block wall":"fence"}.`:"");
+  calc();draw();
+}
+// ---- 3D view (plain canvas, no libraries) ----
+const cv=$("cv"),g2=cv.getContext("2d");
+const C={wall:[218,212,200],inner:[204,200,190],slab:[128,128,124],roof:[62,72,80],door:[120,78,46],glass:[138,184,210],grass:[158,170,138],pave:[188,178,162],cwall:[196,190,180],fence:[150,156,160],gate:[56,62,68]};
+function draw(){
+  const t=T[cur],w=n("tw")||1,d=n("td")||1,fl=n("wh")||3,h=fl*t.lv,th=.2,F=[],pl=plot(),cw=ck("cwOn");
+  const box=(x0,y0,z0,x1,y1,z1,c)=>{
+    const v=(a,b,e)=>[a?x1:x0,b?y1:y0,e?z1:z0];
+    const a=[{p:[v(0,0,0),v(0,0,1),v(0,1,1),v(0,1,0)],n:[-1,0,0],c,cull:1},{p:[v(1,0,0),v(1,0,1),v(1,1,1),v(1,1,0)],n:[1,0,0],c,cull:1},
+      {p:[v(0,1,0),v(1,1,0),v(1,1,1),v(0,1,1)],n:[0,1,0],c,cull:1},{p:[v(0,0,0),v(1,0,0),v(1,1,0),v(0,1,0)],n:[0,0,-1],c,cull:1},{p:[v(0,0,1),v(1,0,1),v(1,1,1),v(0,1,1)],n:[0,0,1],c,cull:1}];
+    F.push(...a);return a;
+  };
+  // ground and paving
+  const g0=cw?pl.xa-1:-w/2-3,g1=cw?pl.xb+1:w/2+3,z0=cw?pl.za-1:-d/2-3,z1=cw?pl.zb+1:d/2+3;
+  F.push({p:[[g0,-.16,z0],[g1,-.16,z0],[g1,-.16,z1],[g0,-.16,z1]],n:[0,1,0],c:C.grass,cull:1,d0:1e9});
+  const pa=n("pave");
+  if(pa>0){const pw=cw&&ck("gateOn")?pl.gw:3,len=Math.min(pa/pw,cw?n("sbF"):3),xc=cw&&ck("gateOn")?pl.gx:0;
+    F.push({p:[[xc-pw/2,-.15,-d/2-len],[xc+pw/2,-.15,-d/2-len],[xc+pw/2,-.15,-d/2],[xc-pw/2,-.15,-d/2]],n:[0,1,0],c:C.pave,cull:1,d0:1e9-1})}
+  // compound
+  if(cw){
+    const blk=$("cwMat").value==="block",ch=n("cwH")||2,tt=blk?.2:.05,c=blk?C.cwall:C.fence,{xa,xb,za,zb,gw,gx}=pl,gt=ck("gateOn");
+    const seg=(a,b,fn)=>{const k=Math.max(1,Math.ceil((b-a)/2)),s=(b-a)/k;for(let i=0;i<k;i++)fn(a+i*s,a+(i+1)*s)};
+    (gt?[[xa,gx-gw/2],[gx+gw/2,xb]]:[[xa,xb]]).forEach(([a,b])=>seg(a,b,(p,q)=>box(p,0,za,q,ch,za+tt,c)));
+    seg(xa,xb,(p,q)=>box(p,0,zb-tt,q,ch,zb,c));
+    seg(za+tt,zb-tt,(p,q)=>{box(xa,0,p,xa+tt,ch,q,c);box(xb-tt,0,p,xb,ch,q,c)});
+    if(gt){[gx-gw/2-.2,gx+gw/2].forEach(x=>box(x,0,za-.05,x+.2,ch+.3,za+.25,C.cwall));box(gx-gw/2,.1,za+.05,gx+gw/2,ch*.85,za+.1,C.gate)}
+  }
+  // house
+  box(-w/2-.2,-.15,-d/2-.2,w/2+.2,0,d/2+.2,C.slab);
+  box(-w/2,0,-d/2,w/2,h,-d/2+th,C.wall)[3].id="front";
+  box(-w/2,0,d/2-th,w/2,h,d/2,C.wall)[4].id="back";
+  box(-w/2,0,-d/2+th,-w/2+th,h,d/2-th,C.wall)[0].id="left";
+  box(w/2-th,0,-d/2+th,w/2,h,d/2-th,C.wall)[1].id="right";
+  if(t.lv>1)box(-w/2-.05,fl-.06,-d/2-.05,w/2+.05,fl+.06,d/2+.05,C.slab);
+  if(ck("innerOn"))t.wall.forEach(s=>{
+    const a=s[0]*w-w/2,b=s[1]*d-d/2,e=s[2]*w-w/2,g=s[3]*d-d/2,r=.06;
+    box(Math.min(a,e)-(a===e?r:0),0,Math.min(b,g)-(b===g?r:0),Math.max(a,e)+(a===e?r:0),h,Math.max(b,g)+(b===g?r:0),C.inner);
+  });
+  // doors and windows
+  const ND={front:[0,0,-1],back:[0,0,1],left:[-1,0,0],right:[1,0,0]};
+  O.forEach(o=>{
+    if(o.f>t.lv)return;
+    const dr=o.t==="door",ow=dr?.9:1.2,y0=(o.f-1)*fl+(dr?0:.9),y1=y0+(dr?2.1:1.2),L=o.w==="front"||o.w==="back"?w:d,e=.015;
+    const c=Math.min(L/2-ow/2-th,Math.max(-L/2+ow/2+th,-L/2+o.p*L)),a=c-ow/2,b=c+ow/2;
+    const pts=o.w==="front"?[[a,y0,-d/2-e],[b,y0,-d/2-e],[b,y1,-d/2-e],[a,y1,-d/2-e]]:o.w==="back"?[[a,y0,d/2+e],[b,y0,d/2+e],[b,y1,d/2+e],[a,y1,d/2+e]]:
+      o.w==="left"?[[-w/2-e,y0,a],[-w/2-e,y0,b],[-w/2-e,y1,b],[-w/2-e,y1,a]]:[[w/2+e,y0,a],[w/2+e,y0,b],[w/2+e,y1,b],[w/2+e,y1,a]];
+    F.push({p:pts,n:ND[o.w],c:dr?C.door:C.glass,cull:1,anc:o.w});
+  });
+  // porch
+  if(ck("porchOn")){
+    const pw=Math.min(w-.8,3.2),a=-pw/2,b=pw/2,z=-d/2-1.8;
+    box(a,0,z,b,.12,-d/2,C.slab);box(a,.12,z,a+.2,2.5,z+.2,C.wall);box(b-.2,.12,z,b,2.5,z+.2,C.wall);
+    if(ck("roofOn"))box(a-.15,2.5,z-.15,b+.15,2.62,-d/2,C.roof);
+  }
+  // roof
+  let rise=0;
+  if(ck("roofOn")){
+    const o=.4,p=n("rp")||1;
+    if(p<=1.001)box(-w/2-o,h,-d/2-o,w/2+o,h+.15,d/2+o,C.roof);
+    else{
+      const aX=w>=d,L=Math.max(w,d)/2,S=Math.min(w,d)/2+o,Lo=L+o;rise=S*Math.tan(Math.acos(1/p));
+      const Q=(u,y,v)=>aX?[u,y,v]:[v,y,u];
+      F.push({p:[Q(-Lo,h,-S),Q(Lo,h,-S),Q(Lo,h+rise,0),Q(-Lo,h+rise,0)],c:C.roof},{p:[Q(-Lo,h,S),Q(-Lo,h+rise,0),Q(Lo,h+rise,0),Q(Lo,h,S)],c:C.roof},
+             {p:[Q(-L,h,-S+o),Q(-L,h,S-o),Q(-L,h+rise,0)],c:C.wall},{p:[Q(L,h,-S+o),Q(L,h,S-o),Q(L,h+rise,0)],c:C.wall});
+    }
+  }
+  const W=cv.width,H=cv.height,cs=Math.cos(ang),sn=Math.sin(ang),ct=Math.cos(tilt),st=Math.sin(tilt);
+  const diag=Math.hypot(cw?pl.W:w+4,cw?pl.D:d+4),s=Math.min(W*.9/diag,H*.85/(h*ct+diag*st+rise+1)),ox=W/2,oy=H/2+s*(h/2+1)*ct,out=[],by={};
+  for(const f of F){
+    let nx,ny,nz;
+    if(f.n)[nx,ny,nz]=f.n;else{
+      const[a,b,e]=f.p,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[e[0]-a[0],e[1]-a[1],e[2]-a[2]];
+      nx=u[1]*v[2]-u[2]*v[1];ny=u[2]*v[0]-u[0]*v[2];nz=u[0]*v[1]-u[1]*v[0];
+      const m=Math.hypot(nx,ny,nz)||1;nx/=m;ny/=m;nz/=m;
+    }
+    let rx=nx*cs-nz*sn,rz=nx*sn+nz*cs;const fc=ny*st-rz*ct;
+    if(f.cull&&fc<=0)continue;
+    if(!f.cull&&fc<0){rx=-rx;ny=-ny;rz=-rz}
+    const sh=.5+.5*Math.max(0,-.4*rx+.8*ny-.45*rz);let dep=0;
+    const pts=f.p.map(([x,y,z])=>{const a=x*cs-z*sn,b=x*sn+z*cs;dep+=b*ct-y*st;return[ox+a*s,oy-(y*ct+b*st)*s]});
+    dep/=f.p.length;if(f.id)by[f.id]=dep;
+    if(f.d0)dep=f.d0;else if(f.anc){if(by[f.anc]===undefined)continue;dep=by[f.anc]-1e-4}
+    out.push({pts,dep,col:`rgb(${f.c.map(k=>Math.round(k*sh)).join(",")})`});
+  }
+  out.sort((a,b)=>b.dep-a.dep);
+  g2.clearRect(0,0,W,H);g2.lineJoin="round";g2.strokeStyle="rgba(0,0,0,.28)";g2.lineWidth=1;
+  for(const f of out){g2.beginPath();f.pts.forEach((q,i)=>i?g2.lineTo(q[0],q[1]):g2.moveTo(q[0],q[1]));g2.closePath();g2.fillStyle=f.col;g2.fill();g2.stroke()}
+}
+let drag=null;
+cv.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
+cv.addEventListener("pointermove",e=>{if(!drag)return;ang+=(e.clientX-drag[0])*.01;tilt=Math.min(1.2,Math.max(.15,tilt+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];draw()});
+cv.addEventListener("pointerup",()=>{drag=null;cv.style.cursor="grab"});
+const SY=["tw","td","roofOn","innerOn","porchOn","cwOn","cwMat","cwH","sbF","sbS","sbB","gateOn","gateW","gateP","pave"];
+document.addEventListener("input",e=>{
+  const t=e.target,i=t.dataset.i;
+  if(i!==undefined){O[+i][t.dataset.f]=t.dataset.f==="w"?t.value:+t.value;sync();return}
+  if(SY.includes(t.id))sync();else{calc();if(t.id==="wh"||t.id==="rp")draw()}
+});
+document.addEventListener("click",e=>{
+  const k=e.target.closest("[data-k]");if(k){pick(k.dataset.k);return}
+  const b=e.target.closest("[data-rm],[data-add]");if(!b)return;
+  if(b.dataset.rm!==undefined)O.splice(+b.dataset.rm,1);else O.push({t:b.dataset.add,w:"front",f:1,p:.5});
+  renderOps();sync();
+});
+$("wa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("Materials quote\n"+$("tsum").textContent+"\n"+lines.join("\n")+"\n(Estimate only)"),"_blank");
+pick(cur);
 </script>
 </body>
 </html>
