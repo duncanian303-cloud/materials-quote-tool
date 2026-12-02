@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Materials Quote Tool</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&display=swap">
+<style>
+:root{--bg:#d9d7d1;--paper:#f3f2ee;--ink:#22282c;--mute:#5d6469;--line:#b9b6ae;--hi:#f5c400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1.1}
+h1{font-size:2.4rem;font-weight:700}
+h2{font-size:1.4rem;font-weight:600;margin-bottom:10px}
+p.lead{color:var(--mute);margin:6px 0 20px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:16px}
+label{display:block;font-size:.9rem;color:var(--mute);margin-top:10px}
+input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:3px;background:#fff;font:inherit;color:var(--ink)}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+td input{width:96px;text-align:right}
+.total{margin-top:16px;background:var(--hi);padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-radius:4px}
+.total strong{font:700 2.2rem "Barlow Condensed","Arial Narrow",sans-serif}
+button{font:600 1rem Barlow,sans-serif;padding:11px 18px;border:2px solid var(--ink);background:var(--ink);color:#fff;border-radius:3px;cursor:pointer}
+details{margin-top:16px}summary{cursor:pointer;font-weight:500}
+.note{font-size:.85rem;color:var(--mute);margin-top:12px}
+@media(max-width:520px){td input{width:76px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Materials quote tool</h1>
+<p class="lead">Enter wall and roof sizes. Get a materials list, a price, and a quote you can send on WhatsApp.</p>
+
+<div class="grid">
+<section><h2>Walling</h2>
+<label>Total wall length (m)<input id="wl" type="number" min="0" step="0.1" value="40"></label>
+<label>Wall height (m)<input id="wh" type="number" min="0" step="0.1" value="3"></label>
+<label>Doors and windows (m²)<input id="wo" type="number" min="0" step="0.1" value="8"></label>
+</section>
+<section><h2>Roofing</h2>
+<label>Roof plan area (m²)<input id="ra" type="number" min="0" step="0.1" value="60"></label>
+<label>Pitch factor (1.0 flat, about 1.15 typical)<input id="rp" type="number" min="1" step="0.01" value="1.15"></label>
+</section>
+</div>
+
+<section style="margin-top:16px"><h2>Quote</h2>
+<table><thead><tr><th>Item</th><th>Qty</th><th>Unit price (KSh)</th><th>Total</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="total"><span>Estimated total</span><strong id="grand">KSh 0</strong></div>
+<p style="margin:14px 0 0"><button id="wa">Send quote on WhatsApp</button></p>
+<p class="note">Prices below are sample placeholders. Replace them with your current prices. Quantities are estimates; confirm on site.</p>
+</section>
+
+<details><summary>Assumptions (edit to match real jobs)</summary>
+<section style="margin-top:10px"><div class="grid" id="assump"></div>
+<p class="note">These are rule-of-thumb starting values and have not been verified. See docs/MVP_SCOPE.md.</p></section></details>
+</main>
+<script>
+const A={waste:{l:"Wastage (%)",v:5},bpm2:{l:"Blocks per m² of wall",v:12.5},bpb:{l:"Blocks laid per 50kg cement bag",v:30},bpt:{l:"Blocks laid per tonne of sand",v:100},cover:{l:"Iron sheet effective cover (m²)",v:2.4}};
+const P={block:{l:"Wall blocks (each)",u:75},cement:{l:"Cement 50kg (bag)",u:800},sand:{l:"Building sand (tonne)",u:2500},sheet:{l:"Iron sheet (each)",u:1100}};
+const $=id=>document.getElementById(id), n=id=>Math.max(0,parseFloat($(id).value)||0), fmt=x=>Math.round(x).toLocaleString("en-KE");
+$("assump").innerHTML=Object.entries(A).map(([k,a])=>`<label>${a.l}<input id="a_${k}" type="number" step="0.1" value="${a.v}"></label>`).join("");
+$("rows").innerHTML=Object.entries(P).map(([k,p])=>`<tr><td>${p.l}</td><td id="q_${k}">0</td><td><input id="p_${k}" type="number" min="0" value="${p.u}"></td><td id="t_${k}">0</td></tr>`).join("");
+let lines=[];
+function calc(){
+  const f=1+n("a_waste")/100, area=Math.max(0,n("wl")*n("wh")-n("wo"));
+  const blocks=Math.ceil(area*n("a_bpm2")*f);
+  const q={block:blocks,cement:Math.ceil(blocks/(n("a_bpb")||1)),sand:Math.ceil(blocks/(n("a_bpt")||1)*10)/10,sheet:Math.ceil(n("ra")*n("rp")*f/(n("a_cover")||1))};
+  let g=0;lines=[];
+  for(const k in P){const t=q[k]*n("p_"+k);g+=t;$("q_"+k).textContent=q[k];$("t_"+k).textContent=fmt(t);lines.push(`${P[k].l}: ${q[k]} x ${fmt(n("p_"+k))} = KSh ${fmt(t)}`)}
+  $("grand").textContent="KSh "+fmt(g);lines.push(`TOTAL: KSh ${fmt(g)}`);
+}
+document.addEventListener("input",calc);calc();
+$("wa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("Materials quote\n"+lines.join("\n")+"\n(Estimate only)"),"_blank");
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    image: materials-quote-tool:latest
+    container_name: materials-quote-tool
+    ports:
+      - "8080:80"
+    restart: unless-stopped
